@@ -4,7 +4,7 @@
   "longitude": 35.498,
   "timezone": "Asia/Jerusalem",
   "elevation": 900,
-  "rain_threshold_mm": 1,
+  "wet_threshold_mm": 1,
   "models": {
     "best_match": {
       "label": "Open-Meteo Best Match",

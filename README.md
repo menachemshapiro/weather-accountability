@@ -1,2 +1,21 @@
-# weather-accountability
-Independent weather forecast accuracy tracking and comparison
+# Weather Accountability — Tzfat
+
+Public timestamped forecasts and reproducible accuracy comparisons. [Dashboard after deployment](https://menachemshapiro.github.io/weather-accountability/).
+
+## Setup
+In Settings → Pages → Build and deployment → Source select GitHub Actions. In Actions → Record and verify weather → Run workflow, optionally enable historical backfill. Collection runs twice daily at 05:17 and 17:17 UTC. GitHub schedules can be delayed or disabled after inactivity.
+
+Local use: Python 3.11+, standard library only.
+```sh
+python3 -m unittest discover -s tests -v
+python3 tracker.py daily
+python3 tracker.py backfill --days 30
+python3 -m http.server 8000 --directory docs
+```
+
+## Methods
+Seven configured Open-Meteo forecast products, not seven independent consumer services. Raw timestamped snapshots are never overwritten. Local calendar-day lead and AM/PM slot; earliest snapshot per model/date/lead/slot scored. Forecast API failures and missing values are not treated as zero. Historical fixed hourly lead offsets are aggregated into complete local days and kept separate from live snapshots. ERA5 reanalysis is a modeled reference, not measured weather; available with a delay. Station data may be imported as data/station.csv with header date,source,high,low,precip,wind (°C, mm, km/h). Use consistent local days; station and ERA5 scores remain separate. The dashboard uses matched cases for comparisons and shows counts, mean absolute errors, signed high bias and wet-day CSI (hits / hits + misses + false alarms) with a 1 mm threshold. No probabilities are scored. Small samples are not conclusive.
+
+Apple Weather, AccuWeather, Google Weather, IMS forecast and automatic Har Knaan station observations are not integrated. Access and licensing must be verified first. No personal address is used. Noncommercial personal research; review upstream terms before wider redistribution.
+
+Sources: [Open-Meteo forecast](https://open-meteo.com/en/docs), [Previous Runs](https://open-meteo.com/en/docs/previous-runs-api), [ERA5](https://open-meteo.com/en/docs/historical-weather-api), [IMS](https://ims.gov.il/en).
