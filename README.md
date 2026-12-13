@@ -3,7 +3,7 @@
 Public timestamped forecasts and reproducible accuracy comparisons. [Dashboard after deployment](https://menachemshapiro.github.io/weather-accountability/).
 
 ## Setup
-In Settings → Pages → Build and deployment → Source select GitHub Actions. In Actions → Record and verify weather → Run workflow, optionally enable historical backfill. Collection runs every two hours at minute 17 UTC. Historical import resumes in monthly batches. GitHub schedules can be delayed or disabled after inactivity.
+In Settings → Pages → Build and deployment → Source select GitHub Actions. In Actions → Record and verify weather → Run workflow, collect live forecasts only. Collection runs every two hours at minute 17 UTC and commits snapshots before building the dashboard. A separate workflow, Import historical weather and repair reference gaps, runs daily at 03:43 UTC and can also be run manually. It fetches missing or incomplete recent reference days and processes up to three unfinished historical months by default. Completed months are skipped; the next live workflow incorporates new historical records into the dashboard. Missed live snapshots cannot be recreated exactly from historical model archives. GitHub schedules can be delayed or disabled after inactivity.
 
 Local use: Python 3.11+, standard library only.
 ```sh
