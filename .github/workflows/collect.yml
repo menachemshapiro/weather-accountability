@@ -1,16 +1,16 @@
 name: Record and verify weather
 on:
   schedule:
-    - cron: '17 5,17 * * *'
+    - cron: '17 */2 * * *'
   workflow_dispatch:
     inputs:
       backfill:
-        description: Also backfill the previous 30 completed days
+        description: Import up to six months instead of three
         type: boolean
         default: false
   push:
     branches: [main]
-    paths: ['tracker.py', 'config.json', 'docs/index.html', '.github/workflows/collect.yml', 'tests/**']
+    paths: ['tracker.py', 'historical_import.py', 'config.json', 'docs/index.html', '.github/workflows/collect.yml', 'tests/**']
 permissions:
   contents: write
   pages: write
@@ -35,10 +35,12 @@ jobs:
         id: collect
         continue-on-error: true
         run: python tracker.py daily
-      - name: Historical backfill
-        if: ${{ inputs.backfill == true }}
+      - name: Resumable historical import
         continue-on-error: true
-        run: python tracker.py backfill --days 30
+        timeout-minutes: 15
+        env:
+          BATCH_MONTHS: ${{ inputs.backfill == true && '6' || '3' }}
+        run: python historical_import.py "$BATCH_MONTHS"
       - run: python tracker.py build
       - name: Commit archived data
         run: |
