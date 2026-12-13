@@ -1,0 +1,38 @@
+{
+  "location": "Tzfat, Israel",
+  "latitude": 32.965,
+  "longitude": 35.498,
+  "timezone": "Asia/Jerusalem",
+  "elevation": 900,
+  "rain_threshold_mm": 1,
+  "models": {
+    "best_match": {
+      "label": "Open-Meteo Best Match",
+      "days": 14
+    },
+    "ecmwf_ifs025": {
+      "label": "ECMWF IFS",
+      "days": 10
+    },
+    "ecmwf_aifs025": {
+      "label": "ECMWF AIFS",
+      "days": 14
+    },
+    "gfs_seamless": {
+      "label": "NOAA GFS",
+      "days": 14
+    },
+    "icon_seamless": {
+      "label": "DWD ICON",
+      "days": 7
+    },
+    "gem_seamless": {
+      "label": "Canada GEM",
+      "days": 10
+    },
+    "jma_seamless": {
+      "label": "Japan JMA",
+      "days": 10
+    }
+  }
+}
