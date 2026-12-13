@@ -3,14 +3,9 @@ on:
   schedule:
     - cron: '17 */2 * * *'
   workflow_dispatch:
-    inputs:
-      backfill:
-        description: Import up to six months instead of three
-        type: boolean
-        default: false
   push:
     branches: [main]
-    paths: ['tracker.py', 'historical_import.py', 'config.json', 'docs/index.html', '.github/workflows/collect.yml', 'tests/**']
+    paths: ['tracker.py', 'config.json', 'docs/index.html', '.github/workflows/collect.yml', 'tests/**']
 permissions:
   contents: write
   pages: write
@@ -21,7 +16,7 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,25 +26,35 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -v
-      - name: Record forecasts and update reference
+      - name: Record live forecasts only
         id: collect
         continue-on-error: true
-        run: python tracker.py daily
-      - name: Resumable historical import
-        continue-on-error: true
-        timeout-minutes: 15
-        env:
-          BATCH_MONTHS: ${{ inputs.backfill == true && '6' || '3' }}
-        run: python historical_import.py "$BATCH_MONTHS"
-      - run: python tracker.py build
-      - name: Commit archived data
+        run: python -c 'import tracker; raise SystemExit(0 if tracker.collect() else 2)'
+      - name: Commit live snapshots immediately
         run: |
           git config user.name 'weather-accountability[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data docs/dashboard.json
+          git add data/snapshots data/runs data/collection-status.json
           if ! git diff --cached --quiet; then
-            git commit -m 'Archive weather snapshots and verification data'
-            git push origin HEAD:main
+            git commit -m 'Archive live forecasts and collection heartbeat'
+            for attempt in 1 2 3; do
+              git pull --rebase origin main
+              if git push origin HEAD:main; then break; fi
+              if [ "$attempt" = 3 ]; then exit 1; fi
+            done
+          fi
+      - name: Build and save dashboard using latest available reference data
+        run: |
+          git pull --ff-only origin main
+          python tracker.py build
+          git add docs/dashboard.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh weather accuracy dashboard'
+            for attempt in 1 2 3; do
+              git pull --rebase origin main
+              if git push origin HEAD:main; then break; fi
+              if [ "$attempt" = 3 ]; then exit 1; fi
+            done
           fi
       - uses: actions/upload-pages-artifact@v3
         with:
