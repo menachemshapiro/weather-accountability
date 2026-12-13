@@ -24,6 +24,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -44,7 +47,7 @@ jobs:
           git add data docs/dashboard.json
           if ! git diff --cached --quiet; then
             git commit -m 'Archive weather snapshots and verification data'
-            git push
+            git push origin HEAD:main
           fi
       - uses: actions/upload-pages-artifact@v3
         with:
