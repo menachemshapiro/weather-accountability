@@ -1,5 +1,5 @@
 """Archive forecast snapshots and compare against separately labeled references."""
-import argparse, csv, json, math, sys, time
+import argparse, csv, json, math, os, sys, time
 from collections import defaultdict
 from datetime import datetime, date, timedelta, timezone
 from pathlib import Path
@@ -57,7 +57,9 @@ def collect():
             dump(DATA/'snapshots'/model/(stamp+'.json'),{'model':model,'captured_at':captured.isoformat(),'local_date':local.date().isoformat(),'slot':slot,'response':raw},True)
             successes+=1
         except Exception as e: errors[model]=str(e); print(model,e,file=sys.stderr)
-    dump(DATA/'collection-status.json',{'checked_at':now().isoformat(),'successful':successes,'errors':errors})
+    report={'checked_at':now().isoformat(),'successful':successes,'errors':errors,'event':os.getenv('GITHUB_EVENT_NAME','local'),'run_id':os.getenv('GITHUB_RUN_ID'),'run_attempt':os.getenv('GITHUB_RUN_ATTEMPT')}
+    dump(DATA/'collection-status.json',report)
+    dump(DATA/'runs'/(now().strftime('%Y%m%dT%H%M%S%fZ')+'.json'),report,True)
     return successes
 
 def reference(start,end):
@@ -121,7 +123,12 @@ def build():
             rows.append({'kind':kind,'model':model,'date':day,'lead':lead,'slot':slot,'reference':source,'forecast':{k:f.get(k) for k in FIELDS},'actual':{k:ref.get(k) for k in FIELDS},'captured_at':f.get('captured_at')})
     status=DATA/'collection-status.json'
     historical=DATA/'historical-import.json'
-    dump(DOCS/'dashboard.json',{'config':CFG,'generated_at':now().isoformat(),'snapshots':snapshots,'latest':latest,'status':load(status) if status.exists() else None,'rows':rows,'historical_import':load(historical) if historical.exists() else None,'station_dates':len(station),'era5_dates':len(refs)})
+    runs=[load(p) for p in sorted((DATA/'runs').glob('*.json'))]
+    cutoff=now()-timedelta(hours=24)
+    scheduled={r.get('run_id') for r in runs if r.get('event')=='schedule' and r.get('run_id') and datetime.fromisoformat(r['checked_at'])>=cutoff and r['successful']>0}
+    success_times=[v['captured_at'] for v in latest.values()]
+    health={'scheduled_24h':len(scheduled),'last_success':max(success_times,default=None),'recent_runs':[r for r in runs if datetime.fromisoformat(r['checked_at'])>=cutoff]}
+    dump(DOCS/'dashboard.json',{'config':CFG,'generated_at':now().isoformat(),'snapshots':snapshots,'latest':latest,'status':load(status) if status.exists() else None,'rows':rows,'historical_import':load(historical) if historical.exists() else None,'collection_health':health,'station_dates':len(station),'era5_dates':len(refs)})
 
 def main():
     p=argparse.ArgumentParser(); p.add_argument('command',choices=['collect','reference','backfill','build','daily']); p.add_argument('--days',type=int,default=30); args=p.parse_args()
