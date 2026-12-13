@@ -120,7 +120,8 @@ def build():
             if not ref: continue
             rows.append({'kind':kind,'model':model,'date':day,'lead':lead,'slot':slot,'reference':source,'forecast':{k:f.get(k) for k in FIELDS},'actual':{k:ref.get(k) for k in FIELDS},'captured_at':f.get('captured_at')})
     status=DATA/'collection-status.json'
-    dump(DOCS/'dashboard.json',{'config':CFG,'generated_at':now().isoformat(),'snapshots':snapshots,'latest':latest,'status':load(status) if status.exists() else None,'rows':rows,'station_dates':len(station),'era5_dates':len(refs)})
+    historical=DATA/'historical-import.json'
+    dump(DOCS/'dashboard.json',{'config':CFG,'generated_at':now().isoformat(),'snapshots':snapshots,'latest':latest,'status':load(status) if status.exists() else None,'rows':rows,'historical_import':load(historical) if historical.exists() else None,'station_dates':len(station),'era5_dates':len(refs)})
 
 def main():
     p=argparse.ArgumentParser(); p.add_argument('command',choices=['collect','reference','backfill','build','daily']); p.add_argument('--days',type=int,default=30); args=p.parse_args()
