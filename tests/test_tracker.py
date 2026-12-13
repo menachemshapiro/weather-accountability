@@ -17,3 +17,14 @@ class TrackerTests(unittest.TestCase):
         self.assertTrue(tracker.number(0))
         for x in (None,True,float('nan'),float('inf')):
             self.assertFalse(tracker.number(x))
+
+    def test_compare_rolling_window(self):
+        def snap(day,dates,values):
+            return {'local_date':day,'response':{'daily':{'time':dates,'temperature_2m_max':values}}}
+        old=snap('2026-12-13',['2026-12-13','2026-12-14','2026-12-15','2026-12-16'],[1,2,3,4])
+        new=snap('2026-12-14',['2026-12-14','2026-12-15','2026-12-16','2026-12-17'],[20,3,4,5])
+        self.assertEqual(tracker.compare_snapshots(old,new),{'changed':False,'comparable_values':2})
+        new['response']['daily']['temperature_2m_max'][2]=5
+        self.assertTrue(tracker.compare_snapshots(old,new)['changed'])
+        new['response']['daily']['temperature_2m_max'][1:3]=[None,None]
+        self.assertIsNone(tracker.compare_snapshots(old,new))
