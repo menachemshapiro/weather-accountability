@@ -1,0 +1,1 @@
+{"checked_at":"2026-12-15T13:57:47.686729+00:00","successful":6,"attempted":7,"skipped":{},"errors":{"ecmwf_aifs025":"No valid temperatures"},"event":"schedule","run_id":"49556905237","run_attempt":"1"}
