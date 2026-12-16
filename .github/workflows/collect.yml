@@ -1,7 +1,7 @@
 name: Record and verify weather
 on:
   schedule:
-    - cron: '17 */2 * * *'
+    - cron: '17 0,12 * * *'
   workflow_dispatch:
   push:
     branches: [main]
